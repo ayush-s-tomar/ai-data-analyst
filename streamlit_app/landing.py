@@ -3,7 +3,8 @@ import os
 
 import streamlit as st
 
-from analyst import LLMError, analyze_dataframe
+from analyst import analyze_dataframe
+from errors import describe_error
 from file_readers import MAX_FILE_MB, SUPPORTED_EXTENSIONS, list_sources, read_file_to_df, sensitive_columns
 from sample_data import sample_sales
 from ui_helpers import FORMAT_CHIPS, STEPS, TRUST_POINTS, initial_message
@@ -26,8 +27,9 @@ def auto_summary(client, df, subject):
     with st.spinner("Analyzing your data..."):
         try:
             return analyze_dataframe(client, df, hidden=sensitive_columns(df))
-        except LLMError as exc:
-            return f"{subject} loaded, but the automatic summary is unavailable: {exc}"
+        except Exception as exc:  # noqa: BLE001 - the dataset should still open when the summary fails
+            reason = describe_error(exc)["text"]
+            return f"{subject} loaded, but the automatic summary is unavailable: {reason}"
 
 
 def start_session(df, filename, summary):
