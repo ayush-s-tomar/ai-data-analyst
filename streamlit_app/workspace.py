@@ -3,6 +3,7 @@ import streamlit as st
 
 from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
 from cache import AnswerCache, make_key
+from explorer_view import render_data_view
 from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
 from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question, questions_left
@@ -13,6 +14,9 @@ from ui_helpers import (api_history, assistant_message, clear_conversation, colu
                         last_exchange, split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
+
+
+VIEWS = ["Chat", "Data"]
 
 
 def reset_session():
@@ -248,8 +252,6 @@ def run_question(client, question, df, hidden):
 
 
 def render_chat(client, df, hidden, using_own_key):
-    with st.expander("Preview data (first 10 rows)"):
-        st.dataframe(df.head(10))
     for index, msg in enumerate(st.session_state.messages):
         render_message(index, msg)
     if len(st.session_state.messages) <= 1:
@@ -267,4 +269,8 @@ def render_workspace(client, using_own_key):
     df = st.session_state.df
     render_header(df)
     hidden = render_sidebar(df, using_own_key)
-    render_chat(client, df, hidden, using_own_key)
+    view = st.segmented_control("View", VIEWS, default="Chat", key="view", label_visibility="collapsed") or "Chat"
+    if view == "Data":
+        render_data_view(df)
+    else:
+        render_chat(client, df, hidden, using_own_key)
