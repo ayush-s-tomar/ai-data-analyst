@@ -9,7 +9,7 @@ from report import build_report
 from scriptexport import build_script
 from telemetry import timed_answer
 from ui_helpers import (api_history, assistant_message, column_summary, dataset_card, error_message,
-                        suggest_questions, user_message)
+                        split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
 
@@ -106,24 +106,45 @@ def render_sidebar(df):
 
 
 # ---------------------------------------------------------------- chat
+def render_charts(index, msg):
+    for i, chart_bytes in enumerate(msg.get("charts", [])):
+        st.image(chart_bytes)
+        st.download_button("Download chart", chart_bytes, file_name=f"chart-{index}-{i + 1}.png",
+                           mime="image/png", key=f"dl-{index}-{i}", icon=":material/download:")
+
+
+def render_answer_details(parts, msg):
+    approach, code, output = st.tabs(["Approach", "Code", "Output"])
+    with approach:
+        st.markdown(parts["analysis"] or "Computed the answer from your data.")
+        st.caption("Code ran in an isolated, time-limited process with restricted imports.")
+    with code:
+        if parts["code"]:
+            st.code(parts["code"], language="python")
+        else:
+            st.caption("No code was produced.")
+    with output:
+        if msg.get("code_error"):
+            st.warning("The code hit an error.")
+            st.text(msg["code_error"])
+        if msg.get("code_output"):
+            st.text(msg["code_output"])
+        elif not msg.get("code_error"):
+            st.caption("Nothing was printed. The answer is in the chart.")
+
+
 def render_message(index, msg):
     avatar = ":material/smart_toy:" if msg["role"] == "assistant" else ":material/person:"
     with st.chat_message(msg["role"], avatar=avatar):
         if msg.get("is_initial"):
             st.caption("Initial analysis")
-        st.markdown(clean_markdown(msg["content"]))
-        if msg.get("code_output"):
-            with st.expander("Output"):
-                st.text(msg["code_output"])
-        if msg.get("code_error"):
-            with st.expander("Code error"):
-                st.text(msg["code_error"])
-        for i, chart_bytes in enumerate(msg.get("charts", [])):
-            st.image(chart_bytes)
-            st.download_button("Download chart", chart_bytes, file_name=f"chart-{index}-{i + 1}.png",
-                               mime="image/png", key=f"dl-{index}-{i}", icon=":material/download:")
-        if msg.get("has_code"):
-            st.caption("Code ran in an isolated, time-limited process with restricted imports.")
+        if msg["role"] != "assistant" or not msg.get("has_code"):
+            st.markdown(clean_markdown(msg["content"]))
+            return
+        parts = split_answer(msg["content"])
+        st.markdown(clean_markdown(parts["summary"]))
+        render_charts(index, msg)
+        render_answer_details(parts, msg)
 
 
 def render_starters(df):

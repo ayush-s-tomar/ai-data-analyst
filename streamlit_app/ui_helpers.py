@@ -1,6 +1,8 @@
 ﻿"""Pure helpers for the Streamlit UI (no Streamlit imports, so they can be unit-tested)."""
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 FORMAT_CHIPS = ["CSV", "Excel", "JSON", "PDF", "Parquet", "XML", "SQLite", "ODS", "Feather", "TSV"]
@@ -118,3 +120,25 @@ def api_history(messages: list) -> list:
         for m in messages
         if not m.get("is_initial") and m["role"] in ("user", "assistant") and not m["content"].startswith(marker)
     ]
+
+
+_ANALYSIS = re.compile(r"\*\*Analysis:\*\*\s*(.*?)\n\s*\n```", re.DOTALL)
+_CODE = re.compile(r"```(?:python|py)?[ \t]*\r?\n(.*?)```", re.DOTALL)
+_INTERPRETATION = re.compile(r"\*\*Interpretation:\*\*\s*(.*)\Z", re.DOTALL)
+
+
+def _first_group(pattern, text):
+    match = pattern.search(text or "")
+    return match.group(1).strip() if match else ""
+
+
+def split_answer(content):
+    """Split an assistant answer into approach, code and interpretation (summary falls back to the whole text)."""
+    interpretation = _first_group(_INTERPRETATION, content)
+    summary = interpretation or _CODE.sub("", content or "").strip() or (content or "")
+    return {
+        "analysis": _first_group(_ANALYSIS, content),
+        "code": _first_group(_CODE, content),
+        "interpretation": interpretation,
+        "summary": summary,
+    }
