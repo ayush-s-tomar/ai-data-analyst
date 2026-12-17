@@ -1,6 +1,9 @@
 ﻿# Changelog
 
 ## Unreleased
+- UI: light theme, landing screen with three-step explainer and sample-data button
+- UI: dataset header card, sidebar panels (columns, data health, export, memory)
+- UI: app split into landing and workspace modules, complexity exemption removed
 - Built-in sample dataset button, numeric column profile, per-session answer cache
 - Question cleaning and length cap, privacy-safe timing logs
 - Version shown in the sidebar and `scripts/check.ps1`

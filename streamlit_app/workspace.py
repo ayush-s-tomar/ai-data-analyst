@@ -1,0 +1,198 @@
+﻿"""Workspace screen: dataset header, sidebar panels and the chat."""
+import streamlit as st
+
+from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
+from cache import AnswerCache, make_key
+from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
+from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question
+from report import build_report
+from scriptexport import build_script
+from telemetry import timed_answer
+from ui_helpers import (api_history, assistant_message, column_summary, dataset_card, error_message,
+                        suggest_questions, user_message)
+
+HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
+
+
+def reset_session():
+    st.session_state.df = None
+    st.session_state.filename = None
+    st.session_state.filetype = None
+    st.session_state.messages = []
+
+
+def asked_something():
+    return any(m["role"] == "user" for m in st.session_state.messages)
+
+
+# ---------------------------------------------------------------- header
+def render_header(df):
+    info = dataset_card(df, st.session_state.filename, st.session_state.filetype)
+    with st.container(border=True):
+        left, right = st.columns([5, 1], vertical_alignment="center")
+        left.subheader(info["filename"])
+        left.caption(f"{info['filetype']} file")
+        if right.button("New file", icon=":material/upload_file:"):
+            reset_session()
+            st.rerun()
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Rows", f"{info['rows']:,}")
+        m2.metric("Columns", info["columns"])
+        m3.metric("Missing cells", f"{info['missing_pct']}%")
+        m4.metric("Number / text columns", f"{info['numeric_columns']} / {info['text_columns']}")
+
+
+# ---------------------------------------------------------------- sidebar
+def render_privacy(df):
+    return st.multiselect("Hide values from the AI", list(df.columns), default=sensitive_columns(df),
+                          key=f"hidden_{st.session_state.filename}", help=HIDE_HELP)
+
+
+def render_columns(df):
+    with st.expander("Columns"):
+        st.dataframe(column_summary(df), hide_index=True)
+    profile = numeric_profile(df)
+    if not profile.empty:
+        with st.expander("Numeric profile"):
+            st.dataframe(profile)
+
+
+def render_data_health(df):
+    quality = data_quality(df)
+    with st.expander("Data health"):
+        left, right = st.columns(2)
+        left.metric("Duplicate rows", quality["duplicate_rows"])
+        right.metric("Missing cells", quality["missing_cells"])
+        if quality["columns_with_missing"]:
+            st.caption("Missing values: " + ", ".join(f"{k} ({v})" for k, v in quality["columns_with_missing"].items()))
+        if quality["numbers_stored_as_text"]:
+            st.caption("Numbers stored as text: " + ", ".join(quality["numbers_stored_as_text"]))
+            if st.button("Convert them to numbers"):
+                st.session_state.df = clean_numeric_text(df, quality["numbers_stored_as_text"])
+                st.rerun()
+
+
+def render_exports():
+    if not asked_something():
+        return
+    st.subheader("Export")
+    messages = st.session_state.messages
+    filename = st.session_state.filename
+    st.download_button("Download report (.md)", build_report(filename, messages),
+                       file_name="analysis-report.md", mime="text/markdown", icon=":material/description:")
+    st.download_button("Download code (.py)", build_script(filename, messages),
+                       file_name="analysis.py", mime="text/x-python", icon=":material/code:")
+
+
+def render_memory():
+    user_msgs = [m for m in st.session_state.messages if m["role"] == "user"]
+    with st.expander("Session memory", expanded=bool(user_msgs)):
+        if not user_msgs:
+            st.caption("Ask your first question to start building memory")
+        for i, m in enumerate(user_msgs, 1):
+            text = m["content"]
+            st.caption(f"{i}. {text[:45] + '...' if len(text) > 45 else text}")
+
+
+def render_sidebar(df):
+    with st.sidebar:
+        st.subheader("Dataset")
+        hidden = render_privacy(df)
+        render_columns(df)
+        render_data_health(df)
+        render_exports()
+        render_memory()
+    return hidden
+
+
+# ---------------------------------------------------------------- chat
+def render_message(index, msg):
+    avatar = ":material/smart_toy:" if msg["role"] == "assistant" else ":material/person:"
+    with st.chat_message(msg["role"], avatar=avatar):
+        if msg.get("is_initial"):
+            st.caption("Initial analysis")
+        st.markdown(clean_markdown(msg["content"]))
+        if msg.get("code_output"):
+            with st.expander("Output"):
+                st.text(msg["code_output"])
+        if msg.get("code_error"):
+            with st.expander("Code error"):
+                st.text(msg["code_error"])
+        for i, chart_bytes in enumerate(msg.get("charts", [])):
+            st.image(chart_bytes)
+            st.download_button("Download chart", chart_bytes, file_name=f"chart-{index}-{i + 1}.png",
+                               mime="image/png", key=f"dl-{index}-{i}", icon=":material/download:")
+        if msg.get("has_code"):
+            st.caption("Code ran in an isolated, time-limited process with restricted imports.")
+
+
+def render_starters(df):
+    st.caption("Try asking:")
+    ideas = suggest_questions(df)
+    for col, idea in zip(st.columns(len(ideas)), ideas):
+        if col.button(idea, key=f"sugg-{idea}"):
+            st.session_state.pending_question = idea
+            st.rerun()
+
+
+def render_memory_note():
+    total = len(st.session_state.messages)
+    remembered = min(total, MAX_HISTORY_MESSAGES)
+    note = " Long chat: older messages are dropped, consider starting a new session." if total > MAX_HISTORY_MESSAGES else ""
+    st.caption(f"The AI sees your last {remembered} message(s). Ask follow-up questions naturally.{note}")
+
+
+def next_question(using_own_key):
+    question = st.chat_input("Ask a question about your data...")
+    pending = st.session_state.pop("pending_question", None)
+    question = clean_question(question or pending) or None
+    if question and not allowed(st.session_state.questions_asked, using_own_key):
+        st.warning(f"The shared demo key is limited to {FREE_QUESTIONS_PER_SESSION} questions per session. "
+                   "Paste your own free Groq key in the sidebar to continue.")
+        return None
+    return question
+
+
+def cached_answer(client, question, df, history, hidden):
+    cache = st.session_state.setdefault("answer_cache", AnswerCache())
+    key = make_key(df, question, hidden)
+    result = None if history else cache.get(key)
+    if result is None:
+        result = timed_answer(answer_question, client, question, df, history, hidden=hidden)
+        if not history and not result["code_error"]:
+            cache.put(key, result)
+    return result
+
+
+def run_question(client, question, df, hidden):
+    history = api_history(st.session_state.messages)
+    st.session_state.questions_asked += 1
+    st.session_state.messages.append(user_message(question))
+    with st.spinner("Analyzing with memory context..."):
+        try:
+            result = cached_answer(client, question, df, history, hidden)
+            st.session_state.messages.append(assistant_message(result))
+        except LLMError as exc:
+            st.session_state.messages.append(error_message(exc))
+    st.rerun()
+
+
+def render_chat(client, df, hidden, using_own_key):
+    with st.expander("Preview data (first 10 rows)"):
+        st.dataframe(df.head(10))
+    for index, msg in enumerate(st.session_state.messages):
+        render_message(index, msg)
+    if len(st.session_state.messages) <= 1:
+        render_starters(df)
+    else:
+        render_memory_note()
+    question = next_question(using_own_key)
+    if question:
+        run_question(client, question, df, hidden)
+
+
+def render_workspace(client, using_own_key):
+    df = st.session_state.df
+    render_header(df)
+    hidden = render_sidebar(df)
+    render_chat(client, df, hidden, using_own_key)
