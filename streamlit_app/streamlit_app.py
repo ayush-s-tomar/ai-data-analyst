@@ -5,6 +5,7 @@ from groq import Groq
 
 from landing import render_landing
 from telemetry import configure_logging
+from ui_helpers import APP_CSS
 from version import __version__
 from workspace import render_workspace
 
@@ -52,6 +53,7 @@ def render_footer():
         st.caption(f"AI Data Analyst v{__version__}")
 
 
+st.markdown(f"<style>{APP_CSS}</style>", unsafe_allow_html=True)
 init_state()
 USER_KEY = render_settings()
 GROQ_API_KEY = USER_KEY or get_api_key()

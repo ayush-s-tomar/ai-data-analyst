@@ -39,8 +39,8 @@ def render_dashboard():
         with columns[i % 2].container(border=True):
             st.markdown(f"**{pin['question']}**")
             st.markdown(pin["summary"])
-            for chart in pin["charts"]:
-                st.image(chart)
+            for number, chart in enumerate(pin["charts"], 1):
+                st.image(chart, caption=f"Chart {number}: {pin['question']}")
             if st.button("Remove", key=f"unpin-{i}", icon=":material/close:"):
                 remove_pin(pins, i)
                 st.rerun()

@@ -165,3 +165,17 @@ def last_exchange(messages):
 def clear_conversation(messages):
     """Keep only the dataset summary card; drop every question and answer."""
     return [m for m in messages if m.get("is_initial")]
+
+
+ANALYSIS_STEPS = (
+    "Write code for your question",
+    "Run it in the sandbox",
+    "Explain the real output",
+)
+
+APP_CSS = (
+    ".block-container { padding-top: 2rem; }"
+    "@media (max-width: 640px) { .block-container { padding: 1rem 0.75rem 6rem; } }"
+    ".stButton > button, .stDownloadButton > button { white-space: normal; height: auto; min-height: 2.5rem; }"
+    "button:focus-visible, [role='tab']:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }"
+)

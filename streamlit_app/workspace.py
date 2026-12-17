@@ -15,7 +15,7 @@ from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question, question
 from report import build_report
 from scriptexport import build_script
 from telemetry import timed_answer
-from ui_helpers import (ERROR_PREFIX, api_history, assistant_message, clear_conversation, column_summary, dataset_card, error_message,
+from ui_helpers import (ANALYSIS_STEPS, ERROR_PREFIX, api_history, assistant_message, clear_conversation, column_summary, dataset_card, error_message,
                         is_error, last_exchange, split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
@@ -142,7 +142,7 @@ def render_error(index, msg):
 
 def render_charts(index, msg):
     for i, chart_bytes in enumerate(msg.get("charts", [])):
-        st.image(chart_bytes)
+        st.image(chart_bytes, caption=f"Chart {i + 1} for this answer")
         st.download_button("Download chart", chart_bytes, file_name=f"chart-{index}-{i + 1}.png",
                            mime="image/png", key=f"dl-{index}-{i}", icon=":material/download:")
 
@@ -278,10 +278,15 @@ def attempt_answer(client, question, df, history, hidden):
 def run_question(client, question, df, hidden):
     history = api_history(st.session_state.messages)
     st.session_state.messages.append(user_message(question))
-    with st.spinner("Analyzing with memory context..."):
+    with st.status("Analyzing your question...", expanded=True) as status:
+        st.markdown("**What happens next**\n" + "\n".join(f"{n}. {step}" for n, step in enumerate(ANALYSIS_STEPS, 1)))
+        st.caption("This usually takes 5 to 20 seconds.")
         outcome = attempt_answer(client, question, df, history, hidden)
+        failed = is_error(outcome)
+        status.update(label="Something went wrong" if failed else "Done",
+                      state="error" if failed else "complete", expanded=False)
     st.session_state.messages.append(outcome)
-    if not is_error(outcome):
+    if not failed:
         st.session_state.questions_asked += 1
     st.rerun()
 
