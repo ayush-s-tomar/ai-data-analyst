@@ -1,5 +1,8 @@
 ﻿# Changelog
 
+## Unreleased
+- Headless UI tests (Streamlit AppTest) with a fake AI client, and a coverage floor in CI
+
 ## 1.3.0 (UI polish)
 - Friendly error messages with a retry button; failed questions no longer use up the free quota
 - Honest loading steps, mobile spacing, wrapping buttons, focus outlines and chart captions
