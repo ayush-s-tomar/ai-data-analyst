@@ -19,7 +19,17 @@ from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question
 # Config
 # ─────────────────────────────────────────────────────────────
 configure_logging()
-st.set_page_config(page_title="AI Data Analyst", page_icon="📊", layout="wide")
+st.set_page_config(
+    page_title="AI Data Analyst",
+    page_icon=":material/analytics:",
+    layout="wide",
+    initial_sidebar_state="expanded",
+    menu_items={
+        "Get help": "https://github.com/ayush-s-tomar/ai-data-analyst",
+        "Report a bug": "https://github.com/ayush-s-tomar/ai-data-analyst/issues",
+        "About": "AI Data Analyst: ask questions about your data in plain English. Generated code runs in a restricted sandbox.",
+    },
+)
 
 
 def get_api_key():
