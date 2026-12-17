@@ -1,7 +1,8 @@
 ﻿"""Explore views: browse and inspect the data without calling the model."""
 import streamlit as st
 
-from explore import MAX_VIEW_ROWS, column_stats, filter_frame, numeric_histogram, stats_table, top_values
+from explore import (MAX_VIEW_ROWS, column_stats, correlation_matrix, filter_frame, missing_by_column,
+                     numeric_histogram, stats_table, top_correlations, top_values)
 
 
 def render_data_view(df):
@@ -37,5 +38,34 @@ def render_column_explorer(df):
                          "Share of rows", min_value=0, max_value=100, format="%.1f%%")})
 
 
+def render_missing(df):
+    table = missing_by_column(df)
+    if table.empty:
+        st.success("No missing values in this dataset.")
+        return
+    st.caption(f"{len(table)} of {len(df.columns)} columns have missing values.")
+    st.dataframe(table, hide_index=True,
+                 column_config={"Percent": st.column_config.ProgressColumn(
+                     "Share of rows missing", min_value=0, max_value=100, format="%.1f%%")})
+
+
+def render_correlations(df):
+    corr = correlation_matrix(df)
+    if corr.empty:
+        st.info("Correlations need at least two numeric columns that vary.")
+        return
+    st.dataframe(corr.style.background_gradient(cmap="RdBu", vmin=-1, vmax=1).format("{:.2f}"))
+    st.markdown("**Strongest relationships**")
+    for line in top_correlations(corr):
+        st.markdown(f"- {line}")
+    st.caption("Correlation shows that two columns move together, not that one causes the other.")
+
+
 def render_explore_view(df):
-    render_column_explorer(df)
+    columns_tab, missing_tab, corr_tab = st.tabs(["Column explorer", "Missing values", "Correlations"])
+    with columns_tab:
+        render_column_explorer(df)
+    with missing_tab:
+        render_missing(df)
+    with corr_tab:
+        render_correlations(df)

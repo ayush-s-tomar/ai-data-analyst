@@ -85,3 +85,42 @@ def stats_table(stats: dict) -> pd.DataFrame:
     rows = [("Minimum", stats["minimum"]), ("Maximum", stats["maximum"]), ("Mean", stats["mean"]),
             ("Median", stats["median"]), ("Std deviation", stats["std"])]
     return pd.DataFrame({"Statistic": [r[0] for r in rows], "Value": [format_number(r[1]) for r in rows]})
+
+
+def missing_by_column(df: pd.DataFrame) -> pd.DataFrame:
+    """Columns that have missing values, worst first."""
+    counts = df.isna().sum()
+    counts = counts[counts > 0].sort_values(ascending=False)
+    total = len(df) or 1
+    return pd.DataFrame({"Column": [str(c) for c in counts.index], "Missing": counts.to_numpy(dtype=int),
+                         "Percent": np.round(counts.to_numpy(dtype=float) / total * 100, 1)})
+
+
+def correlation_matrix(df: pd.DataFrame, max_columns: int = 12) -> pd.DataFrame:
+    """Pairwise correlations of the numeric columns that vary (empty when fewer than two qualify)."""
+    numeric = df.select_dtypes("number")
+    numeric = numeric.loc[:, numeric.nunique() > 1].iloc[:, :max_columns]
+    if numeric.shape[1] < 2:
+        return pd.DataFrame()
+    return numeric.corr().round(2)
+
+
+def describe_correlation(r: float) -> str:
+    """Plain-English strength and direction of a correlation coefficient."""
+    size = abs(r)
+    strength = ("very weak" if size < 0.2 else "weak" if size < 0.4 else "moderate" if size < 0.6
+                else "strong" if size < 0.8 else "very strong")
+    direction = "positive" if r > 0 else "negative" if r < 0 else ""
+    return f"{strength} {direction}".strip()
+
+
+def top_correlations(corr: pd.DataFrame, n: int = 5) -> list:
+    """The strongest column pairs as readable sentences."""
+    names = list(corr.columns)
+    pairs = []
+    for i, first in enumerate(names):
+        for second in names[i + 1:]:
+            r = float(corr.loc[first, second])
+            pairs.append((abs(r), first, second, r))
+    pairs.sort(key=lambda p: -p[0])
+    return [f"{a} and {b}: {r:+.2f} ({describe_correlation(r)})" for _size, a, b, r in pairs[:n]]
