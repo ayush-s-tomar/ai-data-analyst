@@ -7,6 +7,8 @@ Upload your data — CSV, Excel, PDF, Parquet, XML, SQLite, ODS, Feather, TSV, o
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/ayush-s-tomar/ai-data-analyst/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-s-tomar/ai-data-analyst/actions/workflows/ci.yml)
 
+**[Technical case study](https://github.com/ayush-s-tomar/ayush-s-tomar/blob/main/case-studies/askmydocs.md)** · **[Live demo](https://askthedata-ai.streamlit.app/)** · **[Security model](SECURITY.md)**
+
 ## TL;DR
 
 - 💬 **Ask in plain English.** The AI writes the pandas/seaborn code, the app runs it, and the explanation is written from the **actual output**, not guessed in advance.
