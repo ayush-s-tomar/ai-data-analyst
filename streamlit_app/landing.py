@@ -14,6 +14,21 @@ def render_hero():
     st.title("Ask your data anything")
     st.markdown("Upload a file, ask in plain English and get charts and answers computed from your real numbers.")
     st.markdown(" ".join(f":gray-badge[{name}]" for name in FORMAT_CHIPS))
+    with st.expander("Start here — a 60-second first run", expanded=True):
+        st.markdown(
+            "1. **Try the sample data** if you want a zero-setup tour.\n"
+            "2. **Ask one of the starter questions** or describe the comparison you need.\n"
+            "3. **Open Approach, Code and Output** to check how the answer was computed."
+        )
+        st.caption(
+            "The shared demo key allows 15 questions per session. For anything sensitive, use a local deployment "
+            "with your own key and read the security model before uploading data."
+        )
+        st.markdown(
+            "[Read the security model](https://github.com/ayush-s-tomar/ai-data-analyst/blob/main/SECURITY.md) · "
+            "[Report a bug](https://github.com/ayush-s-tomar/ai-data-analyst/issues/new/choose) · "
+            "[Share demo feedback](https://github.com/ayush-s-tomar/ai-data-analyst/issues/new?template=demo_feedback.yml)"
+        )
 
 
 def render_steps():
@@ -80,12 +95,16 @@ def render_sample(client):
         if st.button("Try the sample sales data", type="primary", icon=":material/play_arrow:"):
             sample = sample_sales()
             start_session(sample, "sample_sales.csv", auto_summary(client, sample, "The sample"))
+        st.caption("Good first questions: sales by region · monthly revenue trend · top 5 products")
 
 
 def render_trust_row():
     st.divider()
     for col, point in zip(st.columns(len(TRUST_POINTS)), TRUST_POINTS):
         col.caption(point)
+    st.caption(
+        "Feedback helps prioritize fixes. Please use synthetic or redacted examples only; never post private data or API keys."
+    )
 
 
 def render_landing(client):

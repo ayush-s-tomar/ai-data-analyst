@@ -1,0 +1,37 @@
+name: Demo feedback
+description: Share what worked, what confused you, or what would make the live demo more useful.
+title: "demo: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying the demo. Do not attach your real dataset or paste private values. Describe the file shape with synthetic examples instead.
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - Worked as expected
+        - Partly worked
+        - Could not complete the analysis
+    validations:
+      required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to learn?
+      description: Describe the analysis goal and file format, without private data.
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What should be clearer or better?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Optional environment detail
+      placeholder: "Browser and device, if relevant"

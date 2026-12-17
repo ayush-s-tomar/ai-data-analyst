@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a reproducible problem with the app or repository.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not upload private datasets, API keys, access tokens, or screenshots containing sensitive data. Use synthetic or redacted data.
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+      placeholder: "v1.3.0 or 25d086e"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Streamlit Cloud / Docker / local Windows / local Linux"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the file format and a synthetic example, but not the original data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant error message
+      description: Remove secrets, private data, and full prompts before pasting logs.
