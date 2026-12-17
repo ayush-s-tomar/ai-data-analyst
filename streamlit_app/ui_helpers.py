@@ -108,8 +108,14 @@ def assistant_message(result: dict) -> dict:
                     code_error=result["code_error"], has_code=result["has_code"], is_initial=False)
 
 
-def error_message(exc) -> dict:
-    return _message("assistant", f"{ERROR_PREFIX}{exc}")
+def error_message(exc, retry=None) -> dict:
+    """A chat notice for a failed answer; `retry` holds the question when trying again makes sense."""
+    extra = {"retry": retry} if retry else {}
+    return _message("assistant", f"{ERROR_PREFIX}{exc}", **extra)
+
+
+def is_error(message: dict) -> bool:
+    return message.get("role") == "assistant" and message.get("content", "").startswith(ERROR_PREFIX.strip())
 
 
 def api_history(messages: list) -> list:

@@ -1,8 +1,11 @@
 ﻿"""Workspace screen: dataset header, sidebar panels and the chat."""
+import logging
+
 import streamlit as st
 
-from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
+from analyst import MAX_HISTORY_MESSAGES, answer_question, clean_markdown
 from cache import AnswerCache, make_key
+from errors import describe_error
 from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
 from dashboard_view import clear_dashboard, render_dashboard, render_pin_button
 from explorer_view import render_data_view, render_explore_view
@@ -12,13 +15,16 @@ from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question, question
 from report import build_report
 from scriptexport import build_script
 from telemetry import timed_answer
-from ui_helpers import (api_history, assistant_message, clear_conversation, column_summary, dataset_card, error_message,
-                        last_exchange, split_answer, suggest_questions, user_message)
+from ui_helpers import (ERROR_PREFIX, api_history, assistant_message, clear_conversation, column_summary, dataset_card, error_message,
+                        is_error, last_exchange, split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
 
 
 VIEWS = ["Chat", "Data", "Explore", "Dashboard"]
+
+
+log = logging.getLogger("ada")
 
 
 def reset_session():
@@ -126,6 +132,14 @@ def render_sidebar(df, using_own_key):
 
 
 # ---------------------------------------------------------------- chat
+def render_error(index, msg):
+    st.warning(msg["content"][len(ERROR_PREFIX):], icon=":material/error:")
+    if msg.get("retry") and index == len(st.session_state.messages) - 1:
+        if st.button("Try again", key=f"retry-{index}", icon=":material/refresh:"):
+            st.session_state.retry_requested = True
+            st.rerun()
+
+
 def render_charts(index, msg):
     for i, chart_bytes in enumerate(msg.get("charts", [])):
         st.image(chart_bytes)
@@ -158,6 +172,9 @@ def render_message(index, msg):
     with st.chat_message(msg["role"], avatar=avatar):
         if msg.get("is_initial"):
             st.caption("Initial analysis")
+        if is_error(msg):
+            render_error(index, msg)
+            return
         if msg["role"] != "assistant" or not msg.get("has_code"):
             st.markdown(clean_markdown(msg["content"]))
             return
@@ -243,22 +260,49 @@ def cached_answer(client, question, df, history, hidden):
     return result
 
 
+def show_limit_warning():
+    st.warning(f"The shared demo key is limited to {FREE_QUESTIONS_PER_SESSION} questions per session. "
+               "Paste your own free Groq key in the sidebar to continue.")
+
+
+def attempt_answer(client, question, df, history, hidden):
+    """Run the question and return the chat message to show: an answer, or a friendly error."""
+    try:
+        return assistant_message(cached_answer(client, question, df, history, hidden))
+    except Exception as exc:  # noqa: BLE001 - visitors should never see a raw traceback
+        info = describe_error(exc)
+        log.warning("answer failed error=%s kind=%s", type(exc).__name__, info["kind"])
+        return error_message(info["text"], retry=question if info["retryable"] else None)
+
+
 def run_question(client, question, df, hidden):
     history = api_history(st.session_state.messages)
-    st.session_state.questions_asked += 1
     st.session_state.messages.append(user_message(question))
     with st.spinner("Analyzing with memory context..."):
-        try:
-            result = cached_answer(client, question, df, history, hidden)
-            st.session_state.messages.append(assistant_message(result))
-        except LLMError as exc:
-            st.session_state.messages.append(error_message(exc))
+        outcome = attempt_answer(client, question, df, history, hidden)
+    st.session_state.messages.append(outcome)
+    if not is_error(outcome):
+        st.session_state.questions_asked += 1
     st.rerun()
+
+
+def retry_last(client, df, hidden, using_own_key):
+    messages = st.session_state.messages
+    if len(messages) < 2 or not messages[-1].get("retry"):
+        return
+    if not allowed(st.session_state.questions_asked, using_own_key):
+        show_limit_warning()
+        return
+    question = messages[-1]["retry"]
+    del messages[-2:]
+    run_question(client, question, df, hidden)
 
 
 def render_chat(client, df, hidden, using_own_key):
     for index, msg in enumerate(st.session_state.messages):
         render_message(index, msg)
+    if st.session_state.pop("retry_requested", False):
+        retry_last(client, df, hidden, using_own_key)
     if len(st.session_state.messages) <= 1:
         render_starters(df)
     else:
