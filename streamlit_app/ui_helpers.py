@@ -142,3 +142,15 @@ def split_answer(content):
         "interpretation": interpretation,
         "summary": summary,
     }
+
+
+def last_exchange(messages):
+    """The latest (question, answer message) pair when the chat ends with a normal answer, else None."""
+    if len(messages) < 3:
+        return None
+    question, answer = messages[-2], messages[-1]
+    if question["role"] != "user" or answer["role"] != "assistant" or answer.get("is_initial"):
+        return None
+    if answer["content"].startswith(ERROR_PREFIX.strip()):
+        return None
+    return question["content"], answer

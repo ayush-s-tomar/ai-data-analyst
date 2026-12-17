@@ -3,13 +3,14 @@ import streamlit as st
 
 from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
 from cache import AnswerCache, make_key
+from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
 from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question
 from report import build_report
 from scriptexport import build_script
 from telemetry import timed_answer
 from ui_helpers import (api_history, assistant_message, column_summary, dataset_card, error_message,
-                        split_answer, suggest_questions, user_message)
+                        last_exchange, split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
 
@@ -156,6 +157,22 @@ def render_starters(df):
             st.rerun()
 
 
+def render_followups(df):
+    exchange = last_exchange(st.session_state.messages)
+    if exchange is None:
+        return
+    question, _answer = exchange
+    asked = [m["content"] for m in st.session_state.messages if m["role"] == "user"]
+    ideas = suggest_followups(df, question, asked)
+    if not ideas:
+        return
+    st.caption("Follow-up ideas:")
+    for col, idea in zip(st.columns(len(ideas)), ideas):
+        if col.button(idea, key=f"follow-{len(st.session_state.messages)}-{idea}"):
+            st.session_state.pending_question = idea
+            st.rerun()
+
+
 def render_memory_note():
     total = len(st.session_state.messages)
     remembered = min(total, MAX_HISTORY_MESSAGES)
@@ -206,6 +223,7 @@ def render_chat(client, df, hidden, using_own_key):
     if len(st.session_state.messages) <= 1:
         render_starters(df)
     else:
+        render_followups(df)
         render_memory_note()
     question = next_question(using_own_key)
     if question:
