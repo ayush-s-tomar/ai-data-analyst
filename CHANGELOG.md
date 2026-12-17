@@ -1,6 +1,10 @@
 ﻿# Changelog
 
 ## Unreleased
+- Data view with search and column picker; column explorer, missing-value and correlation views
+- Export the shown rows as CSV or Excel
+- Cleaning actions (duplicates, missing values, trim spaces) with undo and restore
+- Pin answers to a session dashboard and download it as a standalone HTML page
 - UI: light theme, landing screen with three-step explainer and sample-data button
 - UI: dataset header card, sidebar panels (columns, data health, export, memory)
 - UI: app split into landing and workspace modules, complexity exemption removed

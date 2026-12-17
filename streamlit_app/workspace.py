@@ -4,6 +4,7 @@ import streamlit as st
 from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
 from cache import AnswerCache, make_key
 from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
+from dashboard_view import clear_dashboard, render_dashboard, render_pin_button
 from explorer_view import render_data_view, render_explore_view
 from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
@@ -17,7 +18,7 @@ from ui_helpers import (api_history, assistant_message, clear_conversation, colu
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
 
 
-VIEWS = ["Chat", "Data", "Explore"]
+VIEWS = ["Chat", "Data", "Explore", "Dashboard"]
 
 
 def reset_session():
@@ -26,6 +27,7 @@ def reset_session():
     st.session_state.filetype = None
     st.session_state.messages = []
     clear_cleaning_state()
+    clear_dashboard()
 
 
 def asked_something():
@@ -163,6 +165,7 @@ def render_message(index, msg):
         st.markdown(clean_markdown(parts["summary"]))
         render_charts(index, msg)
         render_answer_details(parts, msg)
+        render_pin_button(index, parts["summary"], msg)
 
 
 def render_starters(df):
@@ -277,5 +280,7 @@ def render_workspace(client, using_own_key):
         render_data_view(df)
     elif view == "Explore":
         render_explore_view(df)
+    elif view == "Dashboard":
+        render_dashboard()
     else:
         render_chat(client, df, hidden, using_own_key)
