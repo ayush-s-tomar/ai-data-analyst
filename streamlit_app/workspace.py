@@ -5,11 +5,11 @@ from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markd
 from cache import AnswerCache, make_key
 from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
-from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question
+from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question, questions_left
 from report import build_report
 from scriptexport import build_script
 from telemetry import timed_answer
-from ui_helpers import (api_history, assistant_message, column_summary, dataset_card, error_message,
+from ui_helpers import (api_history, assistant_message, clear_conversation, column_summary, dataset_card, error_message,
                         last_exchange, split_answer, suggest_questions, user_message)
 
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
@@ -95,8 +95,19 @@ def render_memory():
             st.caption(f"{i}. {text[:45] + '...' if len(text) > 45 else text}")
 
 
-def render_sidebar(df):
+def render_usage(using_own_key):
+    st.subheader("Usage")
+    left = questions_left(st.session_state.questions_asked, using_own_key)
+    if left is None:
+        st.caption("Using your own key: no question limit.")
+        return
+    st.progress(min(st.session_state.questions_asked / FREE_QUESTIONS_PER_SESSION, 1.0))
+    st.caption(f"{left} of {FREE_QUESTIONS_PER_SESSION} free questions left in this session")
+
+
+def render_sidebar(df, using_own_key):
     with st.sidebar:
+        render_usage(using_own_key)
         st.subheader("Dataset")
         hidden = render_privacy(df)
         render_columns(df)
@@ -173,6 +184,27 @@ def render_followups(df):
             st.rerun()
 
 
+def render_actions(client, df, hidden, using_own_key):
+    exchange = last_exchange(st.session_state.messages)
+    left, middle, _spare = st.columns([1, 1, 3])
+    if exchange and left.button("Regenerate", icon=":material/refresh:",
+                                help="Ask the same question again for a fresh answer. Counts as a question."):
+        if allowed(st.session_state.questions_asked, using_own_key):
+            question, _answer = exchange
+            del st.session_state.messages[-2:]
+            cache = st.session_state.get("answer_cache")
+            if cache is not None:
+                cache.discard(make_key(df, question, hidden))
+            run_question(client, question, df, hidden)
+        else:
+            st.warning(f"The shared demo key is limited to {FREE_QUESTIONS_PER_SESSION} questions per session. "
+                       "Paste your own free Groq key in the sidebar to continue.")
+    if middle.button("Clear chat", icon=":material/delete:", help="Remove the conversation but keep the dataset."):
+        st.session_state.messages = clear_conversation(st.session_state.messages)
+        st.session_state.pop("answer_cache", None)
+        st.rerun()
+
+
 def render_memory_note():
     total = len(st.session_state.messages)
     remembered = min(total, MAX_HISTORY_MESSAGES)
@@ -224,6 +256,7 @@ def render_chat(client, df, hidden, using_own_key):
         render_starters(df)
     else:
         render_followups(df)
+        render_actions(client, df, hidden, using_own_key)
         render_memory_note()
     question = next_question(using_own_key)
     if question:
@@ -233,5 +266,5 @@ def render_chat(client, df, hidden, using_own_key):
 def render_workspace(client, using_own_key):
     df = st.session_state.df
     render_header(df)
-    hidden = render_sidebar(df)
+    hidden = render_sidebar(df, using_own_key)
     render_chat(client, df, hidden, using_own_key)

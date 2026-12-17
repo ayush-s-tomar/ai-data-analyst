@@ -154,3 +154,8 @@ def last_exchange(messages):
     if answer["content"].startswith(ERROR_PREFIX.strip()):
         return None
     return question["content"], answer
+
+
+def clear_conversation(messages):
+    """Keep only the dataset summary card; drop every question and answer."""
+    return [m for m in messages if m.get("is_initial")]
