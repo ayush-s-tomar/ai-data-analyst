@@ -3,6 +3,7 @@ import streamlit as st
 
 from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
 from cache import AnswerCache, make_key
+from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
 from explorer_view import render_data_view, render_explore_view
 from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
@@ -24,6 +25,7 @@ def reset_session():
     st.session_state.filename = None
     st.session_state.filetype = None
     st.session_state.messages = []
+    clear_cleaning_state()
 
 
 def asked_something():
@@ -73,8 +75,8 @@ def render_data_health(df):
         if quality["numbers_stored_as_text"]:
             st.caption("Numbers stored as text: " + ", ".join(quality["numbers_stored_as_text"]))
             if st.button("Convert them to numbers"):
-                st.session_state.df = clean_numeric_text(df, quality["numbers_stored_as_text"])
-                st.rerun()
+                apply_cleaning("converted text numbers to numbers",
+                               clean_numeric_text(df, quality["numbers_stored_as_text"]))
 
 
 def render_exports():
@@ -271,6 +273,7 @@ def render_workspace(client, using_own_key):
     hidden = render_sidebar(df, using_own_key)
     view = st.segmented_control("View", VIEWS, default="Chat", key="view", label_visibility="collapsed") or "Chat"
     if view == "Data":
+        render_cleaning_panel(df)
         render_data_view(df)
     elif view == "Explore":
         render_explore_view(df)
