@@ -6,6 +6,7 @@ import streamlit as st
 from analyst import MAX_HISTORY_MESSAGES, answer_question, clean_markdown
 from cache import AnswerCache, make_key
 from errors import describe_error
+from provenance import columns_used
 from verify import check_figures
 from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
 from dashboard_view import clear_dashboard, render_dashboard, render_pin_button
@@ -157,6 +158,9 @@ def render_figure_check(parts, msg, question):
 def render_trust_strip(index, parts, msg):
     messages = st.session_state.messages
     question = messages[index - 1]["content"] if index > 0 and messages[index - 1]["role"] == "user" else ""
+    used = columns_used(parts["code"], st.session_state.df.columns)
+    if used:
+        st.caption(":material/view_column: Columns used: " + ", ".join(used))
     render_figure_check(parts, msg, question)
 
 
