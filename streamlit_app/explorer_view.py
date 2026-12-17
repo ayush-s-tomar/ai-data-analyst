@@ -1,6 +1,7 @@
 ﻿"""Explore views: browse and inspect the data without calling the model."""
 import streamlit as st
 
+from export import EXCEL_MAX_ROWS, export_name, to_csv_bytes, to_excel_bytes
 from explore import (MAX_VIEW_ROWS, column_stats, correlation_matrix, filter_frame, missing_by_column,
                      numeric_histogram, stats_table, top_correlations, top_values)
 
@@ -16,6 +17,7 @@ def render_data_view(df):
     view = filter_frame(df, shown, query)
     st.caption(f"{len(view):,} of {len(df):,} rows match. Showing the first {min(len(view), MAX_VIEW_ROWS):,}.")
     st.dataframe(view.head(MAX_VIEW_ROWS), height=460)
+    render_export_buttons(view, query, shown)
 
 
 def render_column_explorer(df):
@@ -69,3 +71,20 @@ def render_explore_view(df):
         render_missing(df)
     with corr_tab:
         render_correlations(df)
+
+
+def render_export_buttons(view, query, shown):
+    key = "|".join([str(st.session_state.filename), query or "", str(len(view)), ",".join(map(str, shown))])
+    base = export_name(st.session_state.filename, "data")
+    left, right = st.columns(2)
+    left.download_button("Download CSV", to_csv_bytes(view), file_name=f"{base}.csv", mime="text/csv",
+                         icon=":material/download:")
+    if len(view) > EXCEL_MAX_ROWS:
+        right.caption(f"Excel files hold at most {EXCEL_MAX_ROWS:,} rows. Use the CSV instead.")
+        return
+    if right.button("Prepare Excel file", icon=":material/table_view:"):
+        st.session_state.excel_ready = (key, to_excel_bytes(view))
+    ready = st.session_state.get("excel_ready")
+    if ready and ready[0] == key:
+        right.download_button("Download Excel", ready[1], file_name=f"{base}.xlsx", icon=":material/download:",
+                              mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
