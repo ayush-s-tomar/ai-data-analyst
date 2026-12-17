@@ -5,7 +5,21 @@ APP = Path(__file__).resolve().parents[1] / "streamlit_app"
 
 
 def test_ui_modules_compile():
-    for name in ("streamlit_app.py", "landing.py", "workspace.py", "ui_helpers.py"):
+    for name in (
+        "streamlit_app.py",
+        "landing.py",
+        "workspace.py",
+        "ui_helpers.py",
+        "explorer_view.py",
+        "cleaning_view.py",
+        "dashboard_view.py",
+        "explore.py",
+        "cleaning.py",
+        "dashboard.py",
+        "export.py",
+        "errors.py",
+        "followups.py",
+    ):
         py_compile.compile(str(APP / name), doraise=True)
 
 

@@ -1,6 +1,9 @@
 ﻿# Changelog
 
-## Unreleased
+## 1.3.0 (UI polish)
+- Friendly error messages with a retry button; failed questions no longer use up the free quota
+- Honest loading steps, mobile spacing, wrapping buttons, focus outlines and chart captions
+- Tour of the app in the README
 - Data view with search and column picker; column explorer, missing-value and correlation views
 - Export the shown rows as CSV or Excel
 - Cleaning actions (duplicates, missing values, trim spaces) with undo and restore
@@ -8,6 +11,8 @@
 - UI: light theme, landing screen with three-step explainer and sample-data button
 - UI: dataset header card, sidebar panels (columns, data health, export, memory)
 - UI: app split into landing and workspace modules, complexity exemption removed
+
+## 1.2.0 and earlier
 - Built-in sample dataset button, numeric column profile, per-session answer cache
 - Question cleaning and length cap, privacy-safe timing logs
 - Version shown in the sidebar and `scripts/check.ps1`
