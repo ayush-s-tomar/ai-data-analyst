@@ -3,7 +3,7 @@ import streamlit as st
 
 from analyst import MAX_HISTORY_MESSAGES, LLMError, answer_question, clean_markdown
 from cache import AnswerCache, make_key
-from explorer_view import render_data_view
+from explorer_view import render_data_view, render_explore_view
 from followups import suggest_followups
 from file_readers import clean_numeric_text, data_quality, numeric_profile, sensitive_columns
 from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question, questions_left
@@ -16,7 +16,7 @@ from ui_helpers import (api_history, assistant_message, clear_conversation, colu
 HIDE_HELP = "Selected columns keep their names and types in the prompt, but their values are replaced by <hidden>."
 
 
-VIEWS = ["Chat", "Data"]
+VIEWS = ["Chat", "Data", "Explore"]
 
 
 def reset_session():
@@ -272,5 +272,7 @@ def render_workspace(client, using_own_key):
     view = st.segmented_control("View", VIEWS, default="Chat", key="view", label_visibility="collapsed") or "Chat"
     if view == "Data":
         render_data_view(df)
+    elif view == "Explore":
+        render_explore_view(df)
     else:
         render_chat(client, df, hidden, using_own_key)

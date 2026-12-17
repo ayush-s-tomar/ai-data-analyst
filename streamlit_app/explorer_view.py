@@ -1,7 +1,7 @@
 ﻿"""Explore views: browse and inspect the data without calling the model."""
 import streamlit as st
 
-from explore import MAX_VIEW_ROWS, filter_frame
+from explore import MAX_VIEW_ROWS, column_stats, filter_frame, numeric_histogram, stats_table, top_values
 
 
 def render_data_view(df):
@@ -15,3 +15,27 @@ def render_data_view(df):
     view = filter_frame(df, shown, query)
     st.caption(f"{len(view):,} of {len(df):,} rows match. Showing the first {min(len(view), MAX_VIEW_ROWS):,}.")
     st.dataframe(view.head(MAX_VIEW_ROWS), height=460)
+
+
+def render_column_explorer(df):
+    column = st.selectbox("Column", list(df.columns), key=f"explore_col_{st.session_state.filename}")
+    series = df[column]
+    stats = column_stats(series)
+    a, b, c, d = st.columns(4)
+    a.metric("Type", stats["type"])
+    b.metric("Unique values", f"{stats['unique']:,}")
+    c.metric("Missing", f"{stats['missing']:,}")
+    d.metric(stats["headline"][0], stats["headline"][1])
+    if stats["type"] == "number" and "mean" in stats:
+        st.caption("Distribution: values grouped into 20 bins")
+        st.bar_chart(numeric_histogram(series))
+        st.dataframe(stats_table(stats), hide_index=True)
+    else:
+        st.caption("Most common values")
+        st.dataframe(top_values(series), hide_index=True,
+                     column_config={"Share": st.column_config.ProgressColumn(
+                         "Share of rows", min_value=0, max_value=100, format="%.1f%%")})
+
+
+def render_explore_view(df):
+    render_column_explorer(df)
