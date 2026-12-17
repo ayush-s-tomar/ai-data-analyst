@@ -7,7 +7,7 @@ Upload your data — CSV, Excel, PDF, Parquet, XML, SQLite, ODS, Feather, TSV, o
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/ayush-s-tomar/ai-data-analyst/actions/workflows/ci.yml/badge.svg)](https://github.com/ayush-s-tomar/ai-data-analyst/actions/workflows/ci.yml)
 
-**[Technical case study](https://github.com/ayush-s-tomar/ayush-s-tomar/blob/main/case-studies/askmydocs.md)** · **[Live demo](https://askthedata-ai.streamlit.app/)** · **[Security model](SECURITY.md)**
+**[Technical case study](https://github.com/ayush-s-tomar/ayush-s-tomar/blob/main/case-studies/askmydocs.md)** · **[Technical article](docs/ai-generated-analysis-with-a-sandbox.md)** · **[Live demo](https://askthedata-ai.streamlit.app/)** · **[Security model](SECURITY.md)**
 
 ## TL;DR
 
@@ -265,9 +265,20 @@ How the hard tier was developed: the first run scored 16/21 with a last-line che
 ## Documentation
 
 - [Architecture and threat model](docs/ARCHITECTURE.md)
+- [Production deployment runbook](docs/PRODUCTION_DEPLOYMENT.md)
+- [Technical article draft: generated analysis with a sandbox](docs/ai-generated-analysis-with-a-sandbox.md)
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
+
+## Feedback and community
+
+- [Report a reproducible bug](https://github.com/ayush-s-tomar/ai-data-analyst/issues/new?template=bug_report.yml)
+- [Request a focused feature](https://github.com/ayush-s-tomar/ai-data-analyst/issues/new?template=feature_request.yml)
+- [Share live-demo feedback](https://github.com/ayush-s-tomar/ai-data-analyst/issues/new?template=demo_feedback.yml)
+- [Browse Discussions](https://github.com/ayush-s-tomar/ai-data-analyst/discussions) for setup questions and ideas when enabled
+
+Please use synthetic or redacted examples in public reports. Never include uploaded data, API keys, or private prompts.
 
 ## Tour of the app
 
