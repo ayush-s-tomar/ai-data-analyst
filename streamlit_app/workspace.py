@@ -6,6 +6,7 @@ import streamlit as st
 from analyst import MAX_HISTORY_MESSAGES, answer_question, clean_markdown
 from cache import AnswerCache, make_key
 from errors import describe_error
+from verify import check_figures
 from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
 from dashboard_view import clear_dashboard, render_dashboard, render_pin_button
 from explorer_view import render_data_view, render_explore_view
@@ -140,6 +141,25 @@ def render_error(index, msg):
             st.rerun()
 
 
+def render_figure_check(parts, msg, question):
+    df = st.session_state.df
+    result = check_figures(parts["summary"], msg.get("code_output", ""), question, parts["code"], (len(df), len(df.columns)))
+    if not result["checked"]:
+        return
+    total, missing = result["total"], result["unverified"]
+    if missing:
+        st.caption(":material/report: Figures not found in the printed output: " + ", ".join(missing[:6])
+                   + f". Check them in the Output tab ({total - len(missing)} of {total} found).")
+    else:
+        st.caption(f":material/fact_check: Figures checked against the printed output: {total} of {total} found (rounding allowed).")
+
+
+def render_trust_strip(index, parts, msg):
+    messages = st.session_state.messages
+    question = messages[index - 1]["content"] if index > 0 and messages[index - 1]["role"] == "user" else ""
+    render_figure_check(parts, msg, question)
+
+
 def render_charts(index, msg):
     for i, chart_bytes in enumerate(msg.get("charts", [])):
         st.image(chart_bytes, caption=f"Chart {i + 1} for this answer")
@@ -180,6 +200,7 @@ def render_message(index, msg):
             return
         parts = split_answer(msg["content"])
         st.markdown(clean_markdown(parts["summary"]))
+        render_trust_strip(index, parts, msg)
         render_charts(index, msg)
         render_answer_details(parts, msg)
         render_pin_button(index, parts["summary"], msg)
