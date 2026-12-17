@@ -267,6 +267,19 @@ How the hard tier was developed: the first run scored 16/21 with a last-line che
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 
+## Tour of the app
+
+| View | What you can do |
+|---|---|
+| Chat | Ask in plain English. Each answer has a summary, any chart, and Approach / Code / Output tabs. Follow-up ideas, regenerate, clear chat and pin to dashboard sit under it |
+| Data | Search every column, choose columns, clean the data (duplicates, missing values, extra spaces) with undo, and export the rows as CSV or Excel |
+| Explore | Column explorer, missing-value ranking and correlations in plain English. None of it calls the model |
+| Dashboard | Pinned answers and charts side by side, downloadable as a standalone HTML page |
+
+Errors are shown as short, friendly messages with a retry button, and a failed question does not use up your free quota.
+
+Figures quoted in an explanation are checked against the printed output, and each answer lists the columns it used. An analysis can be saved as a small JSON file (the questions only, never any data) and replayed on another dataset.
+
 ## ⚠️ Limitations
 
 - **The default containment is not a full sandbox.** Generated code is validated and runs in a separate time-limited process, but that process shares the host with the app. Docker mode is stronger but cannot run on Streamlit Community Cloud. The public demo uses a shared Groq API key, so treat it as a personal analysis tool and don't upload sensitive data.

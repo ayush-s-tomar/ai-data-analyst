@@ -25,3 +25,11 @@ Both must pass. CI runs them on Linux and Windows.
 ## Benchmarks
 `python -m benchmark.run_benchmark` and `python -m benchmark.run_hard` call the real model and use your API quota.
 If you change the prompt, run both and include the numbers in the pull request.
+
+## UI tests
+The Streamlit app is tested headlessly with Streamlit's `AppTest`. `tests/ui_kit.py` provides a fake Groq client and a fake
+sandbox, so these tests never call the API or spend tokens. Add a test in `tests/test_ui_workspace.py` for any new button or view:
+
+```
+python -m pytest tests/test_ui_workspace.py -q
+```

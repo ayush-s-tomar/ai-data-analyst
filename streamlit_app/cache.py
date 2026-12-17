@@ -35,3 +35,6 @@ class AnswerCache:
         self._items.move_to_end(key)
         while len(self._items) > self.max_items:
             self._items.popitem(last=False)
+
+    def discard(self, key) -> None:
+        self._items.pop(key, None)
