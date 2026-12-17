@@ -323,7 +323,8 @@ def render_workspace(client, using_own_key):
     df = st.session_state.df
     render_header(df)
     hidden = render_sidebar(df, using_own_key)
-    view = st.segmented_control("View", VIEWS, default="Chat", key="view", label_visibility="collapsed") or "Chat"
+    st.session_state.setdefault("view", "Chat")
+    view = st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed") or "Chat"
     if view == "Data":
         render_cleaning_panel(df)
         render_data_view(df)
