@@ -4,13 +4,12 @@ import pandas as pd
 import streamlit as st
 from groq import Groq
 
-from analyst import (clean_markdown, MAX_HISTORY_MESSAGES, LLMError, analyze_dataframe,
-                     answer_question)
-from file_readers import MAX_FILE_MB, SUPPORTED_EXTENSIONS, data_quality, clean_numeric_text, numeric_profile, list_sources, read_file_to_df, sensitive_columns
+from analyst import clean_markdown, MAX_HISTORY_MESSAGES, LLMError, answer_question
+from file_readers import data_quality, clean_numeric_text, numeric_profile, sensitive_columns
 from cache import AnswerCache, make_key
 from report import build_report
 from scriptexport import build_script
-from sample_data import sample_sales
+from landing import render_landing
 from telemetry import configure_logging, timed_answer
 from version import __version__
 from limits import FREE_QUESTIONS_PER_SESSION, allowed, clean_question
@@ -90,88 +89,22 @@ for key, default in (("df", None), ("filename", None), ("filetype", None), ("mes
     if key not in st.session_state:
         st.session_state[key] = default
 
-# ─────────────────────────────────────────────────────────────
-# Header
-# ─────────────────────────────────────────────────────────────
-col_title, col_reset = st.columns([5, 1])
-with col_title:
-    st.title("📊 AI Data Analyst")
-    st.caption("Upload any file. Ask questions in plain English. Get instant charts & insights.")
-with col_reset:
-    if st.session_state.df is not None:
+# ---------------------------------------------------------------------
+# Header (chat screen) and landing screen
+# ---------------------------------------------------------------------
+if st.session_state.df is not None:
+    col_title, col_reset = st.columns([5, 1])
+    with col_title:
+        st.title("AI Data Analyst")
+        st.caption("Ask questions about your data in plain English.")
+    with col_reset:
         st.write("")
         if st.button("+ New File"):
             reset_session()
             st.rerun()
 
-# ─────────────────────────────────────────────────────────────
-# Upload step
-# ─────────────────────────────────────────────────────────────
 if st.session_state.df is None:  # noqa: C901
-    uploaded = st.file_uploader(
-        "Drop your file here or click to browse",
-        type=[e.lstrip(".") for e in SUPPORTED_EXTENSIONS],
-        help=f"CSV · Excel · TSV · JSON · PDF · Parquet · XML · SQLite · ODS · Feather (max {MAX_FILE_MB} MB)",
-    )
-    st.caption("🔒 Privacy: column names, data types, summary statistics and the first rows of your file are "
-               "sent to Groq's API to answer your questions. Don't upload sensitive data to the public demo.")
-
-    if st.button("Or try the built-in sample sales data"):
-        sample = sample_sales()
-        with st.spinner("Analyzing your data..."):
-            try:
-                summary = analyze_dataframe(client, sample)
-            except LLMError as exc:
-                summary = f"The sample loaded, but the automatic summary is unavailable: {exc}"
-        st.session_state.df = sample
-        st.session_state.filename = "sample_sales.csv"
-        st.session_state.filetype = "CSV"
-        st.session_state.messages = [{
-            "role": "assistant", "content": summary, "is_initial": True,
-            "charts": [], "code_output": "", "code_error": None, "has_code": False,
-        }]
-        st.rerun()
-
-    if uploaded is not None:
-        ext = os.path.splitext(uploaded.name)[1].lower()
-        data = uploaded.getvalue()
-        try:
-            sources = list_sources(data, uploaded.name)
-        except Exception:  # noqa: BLE001 - fall back to the default reader
-            sources = []
-        chosen = None
-        if len(sources) > 1:
-            chosen = st.selectbox("This file has several sheets or tables. Choose one:", sources)
-            if not st.button("Load selected"):
-                st.stop()
-        with st.spinner("Reading your file..."):
-            try:
-                df = read_file_to_df(data, uploaded.name, source=chosen)
-            except Exception as exc:  # noqa: BLE001 - show any parse problem to the user
-                st.error(f"Could not read this file: {exc}")
-                st.stop()
-
-        with st.spinner("Analyzing your data..."):
-            try:
-                analysis = analyze_dataframe(client, df, hidden=sensitive_columns(df))
-            except LLMError as exc:
-                analysis = f"Your file loaded, but the automatic summary is unavailable: {exc}"
-
-        st.session_state.df = df
-        st.session_state.filename = uploaded.name
-        st.session_state.filetype = ext.lstrip(".").upper()
-        st.session_state.messages = [{
-            "role": "assistant", "content": analysis, "is_initial": True,
-            "charts": [], "code_output": "", "code_error": None, "has_code": False,
-        }]
-        st.rerun()
-
-    st.markdown("---")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.markdown("🤖 **AI-powered analysis**")
-    c2.markdown("📈 **Auto-generated charts**")
-    c3.markdown("🧠 **Conversation memory**")
-    c4.markdown("🛡️ **Restricted code execution**")
+    render_landing(client)
 
 # ─────────────────────────────────────────────────────────────
 # Chat step
