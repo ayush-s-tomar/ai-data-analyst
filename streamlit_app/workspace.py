@@ -4,10 +4,13 @@ import logging
 import streamlit as st
 
 from analyst import MAX_HISTORY_MESSAGES, answer_question, clean_markdown
+from analysis_file import build_analysis, dumps
 from cache import AnswerCache, make_key
 from errors import describe_error
 from provenance import columns_used
+from replay_view import render_replay
 from verify import check_figures
+from version import __version__
 from cleaning_view import apply_cleaning, clear_cleaning_state, render_cleaning_panel
 from dashboard_view import clear_dashboard, render_dashboard, render_pin_button
 from explorer_view import render_data_view, render_explore_view
@@ -36,6 +39,7 @@ def reset_session():
     st.session_state.messages = []
     clear_cleaning_state()
     clear_dashboard()
+    st.session_state.pop("replay_queue", None)
 
 
 def asked_something():
@@ -99,6 +103,9 @@ def render_exports():
                        file_name="analysis-report.md", mime="text/markdown", icon=":material/description:")
     st.download_button("Download code (.py)", build_script(filename, messages),
                        file_name="analysis.py", mime="text/x-python", icon=":material/code:")
+    st.download_button("Download analysis (.json)",
+                       dumps(build_analysis(filename, st.session_state.df.columns, messages, __version__)),
+                       file_name="analysis.json", mime="application/json", icon=":material/save:")
 
 
 def render_memory():
@@ -328,18 +335,35 @@ def retry_last(client, df, hidden, using_own_key):
     run_question(client, question, df, hidden)
 
 
+def next_replay_question(using_own_key):
+    queue = st.session_state.get("replay_queue")
+    if not queue:
+        return None
+    messages = st.session_state.messages
+    if messages and is_error(messages[-1]):
+        st.session_state.replay_queue = []
+        return None
+    if not allowed(st.session_state.questions_asked, using_own_key):
+        st.session_state.replay_queue = []
+        show_limit_warning()
+        return None
+    st.caption(f"Replaying saved questions: {len(queue)} left.")
+    return queue.pop(0)
+
+
 def render_chat(client, df, hidden, using_own_key):
     for index, msg in enumerate(st.session_state.messages):
         render_message(index, msg)
     if st.session_state.pop("retry_requested", False):
         retry_last(client, df, hidden, using_own_key)
     if len(st.session_state.messages) <= 1:
+        render_replay(df)
         render_starters(df)
     else:
         render_followups(df)
         render_actions(client, df, hidden, using_own_key)
         render_memory_note()
-    question = next_question(using_own_key)
+    question = next_question(using_own_key) or next_replay_question(using_own_key)
     if question:
         run_question(client, question, df, hidden)
 

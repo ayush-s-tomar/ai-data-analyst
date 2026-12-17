@@ -278,6 +278,8 @@ How the hard tier was developed: the first run scored 16/21 with a last-line che
 
 Errors are shown as short, friendly messages with a retry button, and a failed question does not use up your free quota.
 
+Figures quoted in an explanation are checked against the printed output, and each answer lists the columns it used. An analysis can be saved as a small JSON file (the questions only, never any data) and replayed on another dataset.
+
 ## ⚠️ Limitations
 
 - **The default containment is not a full sandbox.** Generated code is validated and runs in a separate time-limited process, but that process shares the host with the app. Docker mode is stronger but cannot run on Streamlit Community Cloud. The public demo uses a shared Groq API key, so treat it as a personal analysis tool and don't upload sensitive data.

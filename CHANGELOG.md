@@ -1,6 +1,8 @@
 ﻿# Changelog
 
 ## Unreleased
+- Figure check: quoted numbers are compared with the printed output, and each answer lists the columns it used
+- Save an analysis as a small JSON file (questions only) and replay it on another dataset
 - Headless UI tests (Streamlit AppTest) with a fake AI client, and a coverage floor in CI
 
 ## 1.3.0 (UI polish)

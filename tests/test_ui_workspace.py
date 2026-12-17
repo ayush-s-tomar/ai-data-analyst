@@ -137,3 +137,21 @@ def test_pinning_an_answer_shows_it_on_the_dashboard(monkeypatch):
     app.run()
     assert not app.exception
     assert any("Total revenue?" in markdown.value for markdown in app.markdown)
+
+
+def test_a_saved_analysis_is_replayed_question_by_question(monkeypatch):
+    app = make_app(monkeypatch, workspace_session(replay_queue=["Total revenue?", "Average units?"])).run()
+    assert not app.exception
+    assert roles(app) == ["assistant", "user", "assistant", "user", "assistant"]
+    assert app.session_state["questions_asked"] == 2
+    assert [m["content"] for m in app.session_state["messages"] if m["role"] == "user"] == ["Total revenue?", "Average units?"]
+
+
+def test_replay_stops_when_a_question_fails(monkeypatch):
+    app = make_app(monkeypatch, workspace_session(replay_queue=["Total revenue?", "Average units?"]))
+    FakeGroq.state.fail = True
+    app.run()
+    assert roles(app) == ["assistant", "user", "assistant"]
+    assert is_error(app.session_state["messages"][-1])
+    assert app.session_state["questions_asked"] == 0
+    assert not app.session_state["replay_queue"]
