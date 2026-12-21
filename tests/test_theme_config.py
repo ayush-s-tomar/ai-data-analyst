@@ -1,4 +1,4 @@
-﻿import tomllib
+import tomllib
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parents[1] / "streamlit_app" / ".streamlit" / "config.toml"
@@ -18,4 +18,4 @@ def test_theme_defines_the_brand_colours():
     theme = _load()["theme"]
     for key in ("primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor"):
         assert theme[key].startswith("#") and len(theme[key]) == 7
-    assert theme["base"] == "light"
+    assert theme["base"] == "dark"
