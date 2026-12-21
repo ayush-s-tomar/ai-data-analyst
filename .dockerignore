@@ -4,7 +4,6 @@
 **/.pytest_cache
 **/.streamlit/secrets.toml
 .git
-legacy
 tests
 benchmark
 assets

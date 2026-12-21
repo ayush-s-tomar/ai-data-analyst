@@ -1,4 +1,4 @@
 [flake8]
 max-line-length = 180
 max-complexity = 25
-exclude = legacy,venv,.venv,node_modules,__pycache__
+exclude = venv,.venv,node_modules,__pycache__

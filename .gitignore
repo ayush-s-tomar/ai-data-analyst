@@ -11,7 +11,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Node (legacy frontend)
+# Node dependencies
 node_modules/
 
 # OS / editor
