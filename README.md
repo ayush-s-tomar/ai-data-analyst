@@ -15,13 +15,13 @@ Upload your data — CSV, Excel, PDF, Parquet, XML, SQLite, ODS, Feather, TSV, o
 - 🛡️ **Generated code is contained.** Every script is checked against an import/attribute allow-list and runs in a separate, time-limited process that does not inherit your API key. An optional Docker mode adds a network-less, read-only container (see [Security model](#-security-model)).
 - 📁 **10 file formats, zero conversion step** — CSV, Excel, PDF, Parquet, XML, SQLite, ODS, Feather, TSV, JSON.
 - 🧹 **Data-aware.** Pick the sheet or table to analyse, see a data-quality summary on upload, convert numbers stored as text, and mask sensitive columns before anything is sent to the model.
-- 📏 **Measured.** A known-answer benchmark and 140 unit tests, run in CI on Linux and Windows (see [Benchmark](#-benchmark)).
+- 📏 **Measured.** A known-answer benchmark and 289 passing tests (2 skipped), run in CI on Linux and Windows (see [Benchmark](#-benchmark)).
 - 🆓 **Free to run** — Groq's free tier for inference, Streamlit Community Cloud for hosting.
 - 🔁 **Migrated for a real reason** — moved off FastAPI + React (Render + Vercel) after Render's free tier kept running out; now one Streamlit app and one deploy target (see [Why Streamlit](#-why-streamlit-over-fastapi--react)).
 
 ## 📚 Contents
 
-[Demo](#-demo) · [Features](#-features) · [Supported Formats](#-supported-file-formats) · [How it works](#-how-it-works) · [Security model](#-security-model) · [Live Demo](#-live-demo) · [Tech Stack](#-tech-stack) · [Why Streamlit](#-why-streamlit-over-fastapi--react) · [Local Setup](#-local-setup) · [Tests](#-tests) · [Docker](#-docker) · [Deployment](#-deployment-streamlit-community-cloud) · [Project Structure](#-project-structure) · [Benchmark](#-benchmark) · [Limitations](#-limitations) · [Roadmap](#-roadmap) · [Contributing](#-contributing) · [License](#-license)
+[Demo](#-demo) · [Features](#-features) · [Tour of the app](#-tour-of-the-app) · [Supported Formats](#-supported-file-formats) · [How it works](#-how-it-works) · [Security model](#-security-model) · [Live Demo](#-live-demo) · [Tech Stack](#-tech-stack) · [Why Streamlit](#-why-streamlit-over-fastapi--react) · [Local Setup](#-local-setup) · [Tests](#-tests) · [Docker](#-docker) · [Deployment](#-deployment-streamlit-community-cloud) · [Project Structure](#-project-structure) · [Benchmark](#-benchmark) · [Limitations](#-limitations) · [Roadmap](#-roadmap) · [Contributing](#-contributing) · [License](#-license)
 
 ## 📸 Demo
 
@@ -54,6 +54,19 @@ https://github.com/user-attachments/assets/8920ab9e-936d-456d-b58d-496543618e43
 | ⏱️ Clear rate-limit messages | Tells you when the free quota is used up and how long to wait |
 | ⚡ Fast inference | Powered by Groq |
 | 🆓 100% free to run | No paid API keys required |
+
+## Tour of the app
+
+| View | What you can do |
+|---|---|
+| Chat | Ask in plain English. Each answer has a summary, any chart, and Approach / Code / Output tabs. Follow-up ideas, regenerate, clear chat and pin to dashboard sit under it |
+| Data | Search every column, choose columns, clean the data (duplicates, missing values, extra spaces) with undo, and export the rows as CSV or Excel |
+| Explore | Column explorer, missing-value ranking and correlations in plain English. None of it calls the model |
+| Dashboard | Pinned answers and charts side by side, downloadable as a standalone HTML page |
+
+Errors are shown as short, friendly messages with a retry button, and a failed question does not use up your free quota.
+
+Figures quoted in an explanation are checked against the printed output, and each answer lists the columns it used. An analysis can be saved as a small JSON file (the questions only, never any data) and replayed on another dataset.
 
 ## 📂 Supported File Formats
 
@@ -116,7 +129,7 @@ See [`SECURITY.md`](SECURITY.md) for the full threat model and how to report a v
 
 This project originally shipped as a FastAPI backend + React frontend, deployed on Render + Vercel. That setup meant two services to keep alive, a keep-alive ping workaround for Render's free-tier cold starts, and CORS/deployment coordination across two platforms for a single-user data tool that didn't need it. Render's free tier also spins services down after 15 minutes of inactivity and shares one 750-hour monthly allowance across a workspace, which the setup kept exhausting.
 
-Streamlit collapses that into one file and one deployment target, so there is at most one cold start (Streamlit Cloud's own). A better fit for the actual use case. The legacy code is kept for reference but is no longer the deployed path. Moving back to a container host only makes sense if the app needs always-on hosting, per-user accounts or stronger isolation than a subprocess — see the [Roadmap](#-roadmap).
+Streamlit collapses that into one Streamlit app and one deployment target, so there is at most one cold start (Streamlit Cloud's own). A better fit for the actual use case. The legacy code is kept for reference but is no longer the deployed path. Moving back to a container host only makes sense if the app needs always-on hosting, per-user accounts or stronger isolation than a subprocess — see the [Roadmap](#-roadmap).
 
 ## 🚀 Local Setup
 
@@ -171,7 +184,7 @@ python -m pytest -q
 python -m flake8 streamlit_app tests benchmark --count --statistics
 ```
 
-The suite (140 tests) covers the code sandbox (blocked imports, attribute tricks, escape-route regressions, timeouts, output caps, key isolation), all file readers, column masking, report building, rate-limit messages, and the model orchestration with a fake client (explanations grounded in real output, refusals, repair, history cap). Tests never call the Groq API. One integration test that runs the worker inside a real container is opt-in (`ADA_TEST_DOCKER=1`).
+The suite (289 passed, 2 skipped) covers the code sandbox (blocked imports, attribute tricks, escape-route regressions, timeouts, output caps, key isolation), all file readers, column masking, report building, rate-limit messages, and the model orchestration with a fake client (explanations grounded in real output, refusals, repair, history cap). Tests never call the Groq API. One integration test that runs the worker inside a real container is opt-in (`ADA_TEST_DOCKER=1`).
 
 CI runs lint and tests on Linux and Windows on every push and pull request. A separate workflow runs `bandit` and `pip-audit` weekly, and Dependabot proposes dependency updates.
 
@@ -220,13 +233,41 @@ The public Streamlit Cloud demo cannot run Docker, so it uses the default `subpr
 ```
 ai-data-analyst/
 ├── streamlit_app/
-│   ├── streamlit_app.py      # UI: upload, chat, charts
-│   ├── analyst.py            # Model orchestration: code, repair, grounded explanation
-│   ├── sandbox.py            # Code validation + isolated execution (subprocess or Docker)
-│   ├── file_readers.py       # Parsing for 10 file formats, data-quality checks, column masking
-│   ├── report.py             # Report download
+│   ├── analysis_file.py
+│   ├── analyst.py
+│   ├── cache.py
+│   ├── cleaning.py
+│   ├── cleaning_view.py
+│   ├── dashboard.py
+│   ├── dashboard_view.py
+│   ├── errors.py
+│   ├── explore.py
+│   ├── explorer_view.py
+│   ├── export.py
+│   ├── file_readers.py
+│   ├── followups.py
+│   ├── landing.py
+│   ├── limits.py
+│   ├── provenance.py
+│   ├── replay_view.py
+│   ├── report.py
+│   ├── sample_data.py
+│   ├── sandbox.py
+│   ├── scriptexport.py
+│   ├── streamlit_app.py
+│   ├── telemetry.py
+│   ├── ui_helpers.py
+│   ├── verify.py
+│   ├── version.py
+│   ├── workspace.py
 │   ├── requirements.txt
 │   └── .streamlit/           # config.toml (secrets.toml is gitignored)
+├── docs/
+│   ├── ai-generated-analysis-with-a-sandbox.md
+│   ├── ARCHITECTURE.md
+│   └── PRODUCTION_DEPLOYMENT.md
+├── scripts/
+│   └── check.ps1
 ├── tests/                    # pytest suite
 ├── benchmark/                # Known-answer accuracy benchmark (basic and hard tiers)
 ├── legacy/
@@ -279,19 +320,6 @@ How the hard tier was developed: the first run scored 16/21 with a last-line che
 - [Browse Discussions](https://github.com/ayush-s-tomar/ai-data-analyst/discussions) for setup questions and ideas when enabled
 
 Please use synthetic or redacted examples in public reports. Never include uploaded data, API keys, or private prompts.
-
-## Tour of the app
-
-| View | What you can do |
-|---|---|
-| Chat | Ask in plain English. Each answer has a summary, any chart, and Approach / Code / Output tabs. Follow-up ideas, regenerate, clear chat and pin to dashboard sit under it |
-| Data | Search every column, choose columns, clean the data (duplicates, missing values, extra spaces) with undo, and export the rows as CSV or Excel |
-| Explore | Column explorer, missing-value ranking and correlations in plain English. None of it calls the model |
-| Dashboard | Pinned answers and charts side by side, downloadable as a standalone HTML page |
-
-Errors are shown as short, friendly messages with a retry button, and a failed question does not use up your free quota.
-
-Figures quoted in an explanation are checked against the printed output, and each answer lists the columns it used. An analysis can be saved as a small JSON file (the questions only, never any data) and replayed on another dataset.
 
 ## ⚠️ Limitations
 
